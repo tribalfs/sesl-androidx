@@ -99,7 +99,6 @@ public class ProtectionLayout extends FrameLayout {
         mProtections.clear();
         mProtections.addAll(protections);
         if (isAttachedToWindow()) {
-            removeProtectionViews();
             addProtectionViews();
             requestApplyInsets();
         }
@@ -153,9 +152,11 @@ public class ProtectionLayout extends FrameLayout {
 
     private void addProtectionViews() {
         if (mProtections.isEmpty()) {
+            removeProtectionViews();
             return;
         }
         final SystemBarStateMonitor monitor = getOrInstallSystemBarStateMonitor();
+        removeProtectionViews();
         mGroup = new ProtectionGroup(monitor, mProtections);
         final int nonProtectionChildCount = getChildCount();
         for (int i = 0, size = mGroup.size(); i < size; i++) {
