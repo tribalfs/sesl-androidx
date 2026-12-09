@@ -1100,6 +1100,7 @@ public abstract class FragmentManager implements FragmentResultOwner {
         if (FragmentManager.isLoggingEnabled(Log.DEBUG)) {
             Log.d(TAG, "cancelBackStackTransition for transition " + mTransitioningOp);
         }
+        cancelPendingBackStackTransition();
         if (mTransitioningOp != null) {
             mTransitioningOp.mCommitted = false;
             mTransitioningOp.collapseOps();
@@ -1113,6 +1114,28 @@ public abstract class FragmentManager implements FragmentResultOwner {
             executePendingTransactions();
             mHandlingTransitioningOp = false;
             mTransitioningOp = null;
+        } else {
+            // Enqueuing PrepareBackStackTransitionState enables mOnBackPressedCallback while
+            // mPendingActions is non-empty, so recompute its enabled state if we removed it
+            // without running executePendingTransactions().
+            updateOnBackPressedCallbackEnabled();
+        }
+    }
+
+    /**
+     * Removes any unexecuted {@link PrepareBackStackTransitionState} from {@code mPendingActions}.
+     * Must be called whenever a new action, immediate execution, cancel, or pause arrives while
+     * {@code mTransitioningOp} is still null so the queued predictive back preparation cannot
+     * later run or batch with the incoming action and leave {@code mTransitioningOp} pointing
+     * beneath it.
+     */
+    private void cancelPendingBackStackTransition() {
+        synchronized (mPendingActions) {
+            for (int i = mPendingActions.size() - 1; i >= 0; i--) {
+                if (mPendingActions.get(i) instanceof PrepareBackStackTransitionState) {
+                    mPendingActions.remove(i);
+                }
+            }
         }
     }
 
@@ -1137,6 +1160,7 @@ public abstract class FragmentManager implements FragmentResultOwner {
      * @return true if the pop operation did anything or false otherwise.
      */
     private boolean popBackStackImmediate(@Nullable String name, int id, int flags) {
+        cancelPendingBackStackTransition();
         execPendingActions(false);
         ensureExecReady(true);
 
@@ -1985,6 +2009,9 @@ public abstract class FragmentManager implements FragmentResultOwner {
                 }
                 throw new IllegalStateException("Activity has been destroyed");
             }
+            // Cancel any queued predictive back preparation that hasn't executed yet so it cannot
+            // batch with this incoming action and leave mTransitioningOp pointing beneath it.
+            cancelPendingBackStackTransition();
             mPendingActions.add(action);
             scheduleCommit();
         }
@@ -2051,6 +2078,7 @@ public abstract class FragmentManager implements FragmentResultOwner {
             return;
         }
         ensureExecReady(allowStateLoss);
+        cancelPendingBackStackTransition();
         boolean generateOpsResult = false;
         // If we are interrupting a predictive back gesture with an incoming action,
         // we cancel the gesture by recommitting the mTransitioningOp and adding the ops
@@ -3349,6 +3377,8 @@ public abstract class FragmentManager implements FragmentResultOwner {
     void dispatchPause() {
         if (mTransitioningOp != null) {
             cancelBackStackTransition();
+        } else {
+            cancelPendingBackStackTransition();
         }
         dispatchStateChange(Fragment.STARTED);
     }
