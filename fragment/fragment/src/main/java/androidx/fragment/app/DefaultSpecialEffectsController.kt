@@ -623,6 +623,9 @@ internal class DefaultSpecialEffectsController(container: ViewGroup) :
             get() = true
 
         var animator: AnimatorSet? = null
+        private var isSeeked = false
+        private var isHideOperation = false
+        private var viewToAnimate: View? = null
         var animatorForCommit: AnimatorSet? = null//sesl9
 
         //custom: true once onCommit start()-ed the animator; while false an onCancel
@@ -641,12 +644,13 @@ internal class DefaultSpecialEffectsController(container: ViewGroup) :
             val fragment = operation.fragment
 
             // Okay, let's run the Animator!
-            val isHideOperation = operation.finalState === Operation.State.GONE
-            val viewToAnimate = fragment.mView
+            isHideOperation = operation.finalState === Operation.State.GONE
+            val view = fragment.mView
+            viewToAnimate = view
 
             //Sesl9
             if (animation?.isFragmentAnimationRes == true && operation.finalState == Operation.State.VISIBLE) {
-                viewToAnimate.alpha = 1.0f
+                view.alpha = 1.0f
             }
 
             val callback = fragment.seslGetOnTransitionCallback()
@@ -658,27 +662,15 @@ internal class DefaultSpecialEffectsController(container: ViewGroup) :
                 )
             )
             //sesl9
-            container.startViewTransition(viewToAnimate)
+            container.startViewTransition(view)
             animator?.addListener(
                 object : AnimatorListenerAdapter() {
                     override fun onAnimationEnd(anim: Animator) {
-                        container.endViewTransition(viewToAnimate)
-                        if (isHideOperation || operation.finalState === Operation.State.GONE) {
-                            // Specifically for hide operations with Animator, we can't
-                            // applyState until the Animator finishes
-                            operation.finalState.applyState(viewToAnimate, container)
-                        }
-                        animatorInfo.operation.completeEffect(this@AnimatorEffect)
-                        if (FragmentManager.isLoggingEnabled(Log.VERBOSE)) {
-                            Log.v(
-                                FragmentManager.TAG,
-                                "Animator from operation $operation has ended."
-                            )
-                        }
+                        completeAnimator(container)
                     }
                 }
             )
-            animator?.setTarget(viewToAnimate)
+            animator?.setTarget(view)
         }
 
         override fun onProgress(backEvent: BackEventCompat, container: ViewGroup) {
@@ -733,6 +725,7 @@ internal class DefaultSpecialEffectsController(container: ViewGroup) :
                     )
                 }
                 Api26Impl.setCurrentPlayTime(animatorSet, time)
+                isSeeked = true
             }
         }
 
@@ -822,15 +815,31 @@ internal class DefaultSpecialEffectsController(container: ViewGroup) :
                 return
             }
             val operation = animatorInfo.operation
-            var reversing = false//custom
-            if (operation.isSeeking) {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                    reversing = true//custom: completion arrives via onAnimationEnd at 0
-                    Api26Impl.reverse(animator)
-                }
+            //custom: !committed guards the sesl9 commit path, where the original animator
+            //was cancelled (so it is not started) but animatorForCommit is running.
+            if (!committed && !animator.isStarted && !isSeeked) {
+                // Animator was neither started nor seeked, so AnimatorSet.end() will not
+                // notify end listeners and reverse() would play the animation backward from
+                // end to start.
+                completeAnimator(container)
+            } else if (operation.isSeeking && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                Api26Impl.reverse(animator)
             } else {
+                if (
+                    !committed && //custom
+                        !animator.isStarted &&
+                        Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+                ) {
+                    // Rewind a seeked-but-unstarted AnimatorSet back to start so view
+                    // properties are restored before ending, since AnimatorSet.end() skips
+                    // unstarted children.
+                    Api26Impl.setCurrentPlayTime(animator, 0L)
+                }
                 animator.end()
-                animatorForCommit?.end()
+                animatorForCommit?.end()//sesl9
+                //custom: end() is not guaranteed to notify end listeners for an animator that
+                //was only seeked and never start()-ed. No-op if onAnimationEnd already ran.
+                if (!committed) completeAnimator(container)
             }
 
             //Sesl9
@@ -855,27 +864,28 @@ internal class DefaultSpecialEffectsController(container: ViewGroup) :
             )
             //sesl9
 
-            //custom: an animator still driven purely via setCurrentPlayTime was never
-            //start()-ed, so both end() above and the cancel path are silent no-ops —
-            //without this, the effect never completes and the operation (with its
-            //half-animated views) hangs in runningOperations. Mirror onAnimationEnd.
-            if (!reversing && !committed && !operation.isComplete) {
-                val view = operation.fragment.mView
-                if (view != null) {
-                    container.endViewTransition(view)
-                    if (operation.finalState == Operation.State.GONE) {
-                        operation.finalState.applyState(view, container)
-                    }
-                }
-                operation.completeEffect(this)
-            }
-
             if (FragmentManager.isLoggingEnabled(Log.VERBOSE)) {
                 Log.v(
                     FragmentManager.TAG,
                     "Animator from operation $operation has been canceled" +
                         "${if (operation.isSeeking) " with seeking." else "."} "
                 )
+            }
+        }
+
+        private fun completeAnimator(container: ViewGroup) {
+            val view = viewToAnimate ?: return
+            viewToAnimate = null
+            val operation = animatorInfo.operation
+            container.endViewTransition(view)
+            if (isHideOperation || operation.finalState === Operation.State.GONE) {
+                // Specifically for hide operations with Animator, we can't
+                // applyState until the Animator finishes
+                operation.finalState.applyState(view, container)
+            }
+            operation.completeEffect(this)
+            if (FragmentManager.isLoggingEnabled(Log.VERBOSE)) {
+                Log.v(FragmentManager.TAG, "Animator from operation $operation has ended.")
             }
         }
     }
