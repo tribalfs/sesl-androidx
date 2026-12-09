@@ -2057,6 +2057,13 @@ public abstract class FragmentManager implements FragmentResultOwner {
         // to the records about to be executed.
         if (mTransitioningOp != null) {
             mTransitioningOp.mCommitted = false;
+            // Clear mTransitioning before collapseOps() removes expanded replace ops so the
+            // replaced fragment is not left stuck in a transitioning state.
+            for (FragmentTransaction.Op op : mTransitioningOp.mOps) {
+                if (op.mFragment != null) {
+                    op.mFragment.mTransitioning = false;
+                }
+            }
             mTransitioningOp.collapseOps();
             if (isLoggingEnabled(Log.DEBUG)) {
                 Log.d(TAG, "Reversing mTransitioningOp " + mTransitioningOp
@@ -2064,11 +2071,6 @@ public abstract class FragmentManager implements FragmentResultOwner {
             }
             mTransitioningOp.commitInternal(false, false);
             generateOpsResult = mTransitioningOp.generateOps(mTmpRecords, mTmpIsPop);
-            for (FragmentTransaction.Op op : mTransitioningOp.mOps) {
-                if (op.mFragment != null) {
-                    op.mFragment.mTransitioning = false;
-                }
-            }
             mTransitioningOp = null;
         }
         boolean actionOpsResult = action.generateOps(mTmpRecords, mTmpIsPop);
@@ -2108,6 +2110,13 @@ public abstract class FragmentManager implements FragmentResultOwner {
         // as the first pending action.
         if (!mHandlingTransitioningOp && mTransitioningOp != null) {
             mTransitioningOp.mCommitted = false;
+            // Clear mTransitioning before collapseOps() removes expanded replace ops so the
+            // replaced fragment is not left stuck in a transitioning state.
+            for (FragmentTransaction.Op op : mTransitioningOp.mOps) {
+                if (op.mFragment != null) {
+                    op.mFragment.mTransitioning = false;
+                }
+            }
             mTransitioningOp.collapseOps();
             if (isLoggingEnabled(Log.DEBUG)) {
                 Log.d(TAG, "Reversing mTransitioningOp " + mTransitioningOp
@@ -2115,11 +2124,6 @@ public abstract class FragmentManager implements FragmentResultOwner {
             }
             mTransitioningOp.commitInternal(false, false);
             mPendingActions.add(0, mTransitioningOp);
-            for (FragmentTransaction.Op op : mTransitioningOp.mOps) {
-                if (op.mFragment != null) {
-                    op.mFragment.mTransitioning = false;
-                }
-            }
             mTransitioningOp = null;
         }
         while (generateOpsForPendingActions(mTmpRecords, mTmpIsPop)) {
