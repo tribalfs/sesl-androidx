@@ -53,6 +53,7 @@ import android.os.Parcelable;
 import android.util.AttributeSet;
 import android.util.FloatProperty;
 import android.util.IntProperty;
+import android.util.SparseArray;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewDebug;
@@ -69,6 +70,7 @@ import android.view.animation.PathInterpolator;
 import android.view.animation.Transformation;
 import android.widget.RemoteViews.RemoteView;
 
+import androidx.annotation.DrawableRes;
 import androidx.annotation.IntDef;
 import androidx.annotation.InterpolatorRes;
 import androidx.annotation.Px;
@@ -300,11 +302,9 @@ public class SeslProgressBar extends View {
     private NumberFormat mPercentFormat;//added in Sesl6
 
     //Sesl9
-    private final Drawable mIndeterminateHorizontalXsmall;
-    private final Drawable mIndeterminateHorizontalSmall;
-    private final Drawable mIndeterminateHorizontalMedium;
-    private final Drawable mIndeterminateHorizontalLarge;
-    private final Drawable mIndeterminateHorizontalXlarge;
+    //Custom: Samsung inflates all of these in the constructor, for circular bars too.
+    @Nullable
+    private SparseArray<Drawable> mIndeterminateHorizontalDrawables;
     private int mCircleGradientStyle = 0;
     private int[] mCircleGradientColors;
     private float[] mCircleGradientPositions;
@@ -498,12 +498,6 @@ public class SeslProgressBar extends View {
 
         mUseHorizontalProgress = a.getBoolean(R.styleable.ProgressBar_useHorizontalProgress, mUseHorizontalProgress);
 
-        Resources.Theme theme = context.getTheme();
-        mIndeterminateHorizontalXsmall = getResources().getDrawable(R.drawable.sesl_progress_bar_indeterminate_xsmall_transition, theme);
-        mIndeterminateHorizontalSmall = getResources().getDrawable(R.drawable.sesl_progress_bar_indeterminate_small_transition, theme);
-        mIndeterminateHorizontalMedium = getResources().getDrawable(R.drawable.sesl_progress_bar_indeterminate_medium_transition, theme);
-        mIndeterminateHorizontalLarge = getResources().getDrawable(R.drawable.sesl_progress_bar_indeterminate_large_transition, theme);
-        mIndeterminateHorizontalXlarge = getResources().getDrawable(R.drawable.sesl_progress_bar_indeterminate_xlarge_transition, theme);
         //sesl9
 
         mCircleProgressColor = a.getColor(R.styleable.ProgressBar_seslCircleProgressColor, -1);
@@ -2553,21 +2547,35 @@ public class SeslProgressBar extends View {
      */
     private void seslSetIndeterminateProgressDrawable(int i) {
         Resources res = getResources();
+        final int resId;
         if (res.getDimensionPixelSize(R.dimen.sesl_progress_bar_indeterminate_xsmall) >= i) {
-            setIndeterminateDrawable(mIndeterminateHorizontalXsmall);
-            return;
-        }
-        if (res.getDimensionPixelSize(R.dimen.sesl_progress_bar_indeterminate_small) >= i) {
-            setIndeterminateDrawable(mIndeterminateHorizontalSmall);
-            return;
-        }
-        if (res.getDimensionPixelSize(R.dimen.sesl_progress_bar_indeterminate_medium) >= i) {
-            setIndeterminateDrawable(mIndeterminateHorizontalMedium);
+            resId = R.drawable.sesl_progress_bar_indeterminate_xsmall_transition;
+        } else if (res.getDimensionPixelSize(R.dimen.sesl_progress_bar_indeterminate_small) >= i) {
+            resId = R.drawable.sesl_progress_bar_indeterminate_small_transition;
+        } else if (res.getDimensionPixelSize(R.dimen.sesl_progress_bar_indeterminate_medium) >= i) {
+            resId = R.drawable.sesl_progress_bar_indeterminate_medium_transition;
         } else if (res.getDimensionPixelSize(R.dimen.sesl_progress_bar_indeterminate_large) >= i) {
-            setIndeterminateDrawable(mIndeterminateHorizontalLarge);
+            resId = R.drawable.sesl_progress_bar_indeterminate_large_transition;
         } else {
-            setIndeterminateDrawable(mIndeterminateHorizontalXlarge);
+            resId = R.drawable.sesl_progress_bar_indeterminate_xlarge_transition;
         }
+        setIndeterminateDrawable(getIndeterminateHorizontalDrawable(resId));
+    }
+
+    /**
+     * Inflates the drawable on first use, as these animated vectors are slow to inflate. Kept after
+     * that: this runs on every measure, and setting another instance would restart the animation.
+     */
+    private Drawable getIndeterminateHorizontalDrawable(@DrawableRes int resId) {
+        if (mIndeterminateHorizontalDrawables == null) {
+            mIndeterminateHorizontalDrawables = new SparseArray<>(1);
+        }
+        Drawable drawable = mIndeterminateHorizontalDrawables.get(resId);
+        if (drawable == null) {
+            drawable = getResources().getDrawable(resId, getContext().getTheme());
+            mIndeterminateHorizontalDrawables.put(resId, drawable);
+        }
+        return drawable;
     }
 
     private static class StateListDrawableCompat {
