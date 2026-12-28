@@ -29,6 +29,7 @@ import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.LayerDrawable;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Parcelable;
 import android.util.AttributeSet;
 import android.util.Log;
 import android.view.Gravity;
@@ -2147,6 +2148,17 @@ public abstract class SeslAbsSeekBar extends SeslProgressBar {
             secondaryProgress = Math.round(secondaryProgress * SCALE_FACTOR);
         }
         super.setSecondaryProgress(secondaryProgress);
+    }
+
+    @Override
+    public Parcelable onSaveInstanceState() {
+        SavedState ss = (SavedState) super.onSaveInstanceState();
+        if (mIsSeamless) {
+            // Restoring goes through setProgress(), which scales the values again
+            ss.progress = Math.round(ss.progress / SCALE_FACTOR);
+            ss.secondaryProgress = Math.round(ss.secondaryProgress / SCALE_FACTOR);
+        }
+        return ss;
     }
 
     private void setProgressOverlapTintList(@Nullable ColorStateList tint) {
