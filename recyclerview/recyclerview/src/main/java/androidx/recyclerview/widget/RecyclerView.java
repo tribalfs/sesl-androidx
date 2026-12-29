@@ -318,7 +318,7 @@ public class RecyclerView extends ViewGroup implements ScrollingView,
     private SeslOnMultiSelectedListener mOnMultiSelectedListener;
     private final Drawable mPenDragBlockImage;
     private final Rect mPenDragBlockRect = new Rect();
-    private ArrayList<Integer> mPenDragSelectedItemArray;
+    private final ArrayList<Integer> mPenDragSelectedItemArray = new ArrayList<>();
     @Nullable
     protected View mPenTrackedChild = null;
     private final Paint mRectPaint = new Paint();
@@ -374,6 +374,7 @@ public class RecyclerView extends ViewGroup implements ScrollingView,
     private boolean mIsNeedCheckLatency = false;
     private boolean mIsNeedPenSelection = false;
     private boolean mIsPenButtonPressed = false;
+    private boolean mIsPointerDown = false;
     private final boolean mIsPenDragBlockEnabled = true;
     boolean mIsPenHovered = false;
     boolean mIsPenPressed = false;
@@ -16332,20 +16333,24 @@ public class RecyclerView extends ViewGroup implements ScrollingView,
 
     @Override
     public boolean dispatchTouchEvent(MotionEvent ev) {
+        final int action = ev.getActionMasked();
+
+        //Sesl
+        if (action == MotionEvent.ACTION_DOWN) {
+            mIsPointerDown = true;
+        } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+            mIsPointerDown = false;
+        }
+        //sesl
+
         if (mLayout == null) {
             Log.d(TAG, "No layout manager attached; " +
                     "skipping gototop & multiselection");
             return super.dispatchTouchEvent(ev);
         }
 
-        final int action = ev.getActionMasked();
-
         final int touchX = (int) (ev.getX() + 0.5f);
         final int touchY = (int) (ev.getY() + 0.5f);
-
-        if (mPenDragSelectedItemArray == null) {
-            mPenDragSelectedItemArray = new ArrayList<>();
-        }
 
         final int contentTop;
         final int contentBottom;
@@ -17118,6 +17123,10 @@ public class RecyclerView extends ViewGroup implements ScrollingView,
     }
 
     public void seslStartLongPressMultiSelection() {
+        // Only the end of a touch ends the session. An accessibility or keyboard long click has no touch.
+        if (!mIsPointerDown) {
+            return;
+        }
         mIsLongPressMultiSelection = true;
         //Immediately return `onLongPressMultiSelectionStarted` callback
         //without waiting for MotionEvent.ACTION_MOVE to occur.
