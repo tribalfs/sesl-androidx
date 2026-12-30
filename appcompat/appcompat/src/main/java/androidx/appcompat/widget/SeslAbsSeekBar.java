@@ -203,6 +203,7 @@ public abstract class SeslAbsSeekBar extends SeslProgressBar {
     private boolean mIsDraggingForSliding = false;
     private boolean mIsFirstSetProgress = false;
     private boolean mIsLightTheme;
+    //custom
     boolean mIsSeamless = false;
     private boolean mIsSetModeCalled = false;
     private boolean mIsTouchDisabled = false;
