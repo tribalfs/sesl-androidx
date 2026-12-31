@@ -2633,8 +2633,8 @@ public class SearchView extends LinearLayoutCompat implements CollapsibleActionV
         int color = ColorUtils.setAlphaComponent(
                 mContext.getResources().getColor(
                         SeslMisc.isLightTheme(mContext)
-                                ? R.color.sesl_search_textfield_color
-                                : R.color.sesl_search_textfield_color_dark,
+                                ? R.color.sesl_search_view_bottom_background_color
+                                : R.color.sesl_search_view_bottom_background_color_dark,
                         mContext.getTheme()),
                 255);
         if (mutated instanceof GradientDrawable) {
