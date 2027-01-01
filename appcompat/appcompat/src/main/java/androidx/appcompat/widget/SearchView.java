@@ -2630,11 +2630,12 @@ public class SearchView extends LinearLayoutCompat implements CollapsibleActionV
             return;
         }
         Drawable mutated = background.mutate();
+        //custom: not the sesl_ names, which a One UI color palette can make translucent
         int color = ColorUtils.setAlphaComponent(
                 mContext.getResources().getColor(
                         SeslMisc.isLightTheme(mContext)
-                                ? R.color.sesl_search_view_bottom_background_color
-                                : R.color.sesl_search_view_bottom_background_color_dark,
+                                ? R.color.basic_token_sys_surface_brightest_light
+                                : R.color.basic_token_sys_surface_brightest_dark,
                         mContext.getTheme()),
                 255);
         if (mutated instanceof GradientDrawable) {
