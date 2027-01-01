@@ -318,7 +318,7 @@ public class RecyclerView extends ViewGroup implements ScrollingView,
     private SeslOnMultiSelectedListener mOnMultiSelectedListener;
     private final Drawable mPenDragBlockImage;
     private final Rect mPenDragBlockRect = new Rect();
-    private final ArrayList<Integer> mPenDragSelectedItemArray = new ArrayList<>();
+    private ArrayList<Integer> mPenDragSelectedItemArray;
     @Nullable
     protected View mPenTrackedChild = null;
     private final Paint mRectPaint = new Paint();
@@ -374,7 +374,7 @@ public class RecyclerView extends ViewGroup implements ScrollingView,
     private boolean mIsNeedCheckLatency = false;
     private boolean mIsNeedPenSelection = false;
     private boolean mIsPenButtonPressed = false;
-    private boolean mIsPointerDown = false;
+    private boolean mIsPointerDown = false;//custom
     private final boolean mIsPenDragBlockEnabled = true;
     boolean mIsPenHovered = false;
     boolean mIsPenPressed = false;
@@ -16333,24 +16333,20 @@ public class RecyclerView extends ViewGroup implements ScrollingView,
 
     @Override
     public boolean dispatchTouchEvent(MotionEvent ev) {
-        final int action = ev.getActionMasked();
-
-        //Sesl
-        if (action == MotionEvent.ACTION_DOWN) {
-            mIsPointerDown = true;
-        } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
-            mIsPointerDown = false;
-        }
-        //sesl
-
         if (mLayout == null) {
             Log.d(TAG, "No layout manager attached; " +
                     "skipping gototop & multiselection");
             return super.dispatchTouchEvent(ev);
         }
 
+        final int action = ev.getActionMasked();
+
         final int touchX = (int) (ev.getX() + 0.5f);
         final int touchY = (int) (ev.getY() + 0.5f);
+
+        if (mPenDragSelectedItemArray == null) {
+            mPenDragSelectedItemArray = new ArrayList<>();
+        }
 
         final int contentTop;
         final int contentBottom;
@@ -16367,6 +16363,7 @@ public class RecyclerView extends ViewGroup implements ScrollingView,
 
         switch (action) {
             case MotionEvent.ACTION_DOWN: { //0
+                mIsPointerDown = true;//custom
                 //Sesl
                 boolean isPenInput = ev.getToolType(0) == TOOL_TYPE_STYLUS;
                 boolean isPenButtonPressed = (ev.getButtonState() & BUTTON_STYLUS_PRIMARY) != 0;
@@ -16409,6 +16406,7 @@ public class RecyclerView extends ViewGroup implements ScrollingView,
             }
 
             case MotionEvent.ACTION_UP: { //1
+                mIsPointerDown = false;//custom
                 //Sesl
                 if (mIsRecoilSupported && mIsRecoilEnabled) {
                     mItemBackgroundHolder.setRelease();
@@ -16460,6 +16458,7 @@ public class RecyclerView extends ViewGroup implements ScrollingView,
 
 
             case MotionEvent.ACTION_CANCEL: { //3
+                mIsPointerDown = false;//custom
                 //Sesl9
                 SeslGoToTopController gttController = this.mGoToTopController;
                 if (gttController != null) {
@@ -17123,8 +17122,10 @@ public class RecyclerView extends ViewGroup implements ScrollingView,
     }
 
     public void seslStartLongPressMultiSelection() {
-        // Only the end of a touch ends the session. An accessibility or keyboard long click has no touch.
+        // custom (fix): only the end of a touch ends the session, and an accessibility or keyboard
+        // long click has no touch
         if (!mIsPointerDown) {
+            Log.d(TAG, "No pointer down; skipping long press multiselection");
             return;
         }
         mIsLongPressMultiSelection = true;
