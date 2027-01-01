@@ -88,6 +88,7 @@ import androidx.appcompat.view.CollapsibleActionView;
 import androidx.core.content.pm.PackageInfoCompat;
 import androidx.core.graphics.ColorUtils;
 import androidx.core.graphics.drawable.DrawableCompat;
+import androidx.core.oneui.OneUI;
 import androidx.core.oneui.common.internal.semblurinfo.SemBlurInfoState;
 import androidx.core.view.SemBlurCompat;
 import androidx.core.view.SemBlurCompat.SeslBlurMode;
@@ -151,6 +152,7 @@ public class SearchView extends LinearLayoutCompat implements CollapsibleActionV
     private static final int SEP_VERSION_SUPPORTING_SVI_SEARCH_QUERY = 110100;
     private static final int FONT_WEIGHT_SEMIBOLD = 600;
     public static final int FLAG_MUTABLE = 33554432;
+    private static final int SEP_VERSION_ONEUI_9_0 = 180000; //custom
     private static final String SVI_PACKAGE = Build.VERSION.SDK_INT < 33 ? "com.samsung.android.svoiceime" : "com.samsung.android.honeyboard";
     private static final String AUTHORITY_SVI_APP = Build.VERSION.SDK_INT < 33 ? "com.samsung.android.svoiceime.provider" : "com.samsung.android.honeyboard.provider.VoiceLanguageListProvider";
     private static final int SVI_VERSION_SUPPORTING_SEARCH_QUERY = 220002001;
@@ -2630,14 +2632,20 @@ public class SearchView extends LinearLayoutCompat implements CollapsibleActionV
             return;
         }
         Drawable mutated = background.mutate();
-        //custom: not the sesl_ names, which a One UI color palette can make translucent
+        boolean isLight = SeslMisc.isLightTheme(mContext);
+        int colorRes;
+        if (OneUI.currentSepSdkVersion >= SEP_VERSION_ONEUI_9_0) {
+            colorRes = isLight
+                    ? R.color.sesl_search_textfield_color
+                    : R.color.sesl_search_textfield_color_dark;
+        } else {
+            //custom: before One UI 9, a color palette makes the sesl_ colors translucent
+            colorRes = isLight
+                    ? R.color.basic_token_sys_surface_brightest_light
+                    : R.color.basic_token_sys_surface_brightest_dark;
+        }
         int color = ColorUtils.setAlphaComponent(
-                mContext.getResources().getColor(
-                        SeslMisc.isLightTheme(mContext)
-                                ? R.color.basic_token_sys_surface_brightest_light
-                                : R.color.basic_token_sys_surface_brightest_dark,
-                        mContext.getTheme()),
-                255);
+                mContext.getResources().getColor(colorRes, mContext.getTheme()), 255);
         if (mutated instanceof GradientDrawable) {
             ((GradientDrawable) mutated).setColor(color);
         } else {
