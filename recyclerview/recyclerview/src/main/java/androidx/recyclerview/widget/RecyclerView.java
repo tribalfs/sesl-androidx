@@ -16377,7 +16377,7 @@ public class RecyclerView extends ViewGroup implements ScrollingView,
                         // which always returns false unless scrolling
                         // - this allows child under to receive the event
                         mIsPenButtonPressed = false;
-                        return super.dispatchTouchEvent(ev);
+                        return dispatchDownPassthrough(ev);//custom
                     }
                 }
 
@@ -16392,7 +16392,7 @@ public class RecyclerView extends ViewGroup implements ScrollingView,
                         // which always returns false unless scrolling
                         // - this allows child under to receive the event
                         mIsCtrlMultiSelection = false;
-                        return super.dispatchTouchEvent(ev);
+                        return dispatchDownPassthrough(ev);//custom
                     }
                 }
                 //sesl
@@ -16402,7 +16402,7 @@ public class RecyclerView extends ViewGroup implements ScrollingView,
                     return true;
                 }
                 //sesl9
-                return super.dispatchTouchEvent(ev);
+                return dispatchDownPassthrough(ev);//custom
             }
 
             case MotionEvent.ACTION_UP: { //1
@@ -16516,6 +16516,16 @@ public class RecyclerView extends ViewGroup implements ScrollingView,
         }
 
         return super.dispatchTouchEvent(ev);
+    }
+
+    //custom: pass ACTION_DOWN through to the children; a false result ends the touch stream,
+    //so no UP or CANCEL will arrive to clear mIsPointerDown
+    private boolean dispatchDownPassthrough(MotionEvent ev) {
+        boolean handled = super.dispatchTouchEvent(ev);
+        if (!handled) {
+            mIsPointerDown = false;
+        }
+        return handled;
     }
 
     @Override
