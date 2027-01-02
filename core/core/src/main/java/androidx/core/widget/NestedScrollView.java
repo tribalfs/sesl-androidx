@@ -18,6 +18,7 @@
 package androidx.core.widget;
 
 import static androidx.annotation.RestrictTo.Scope.LIBRARY;
+import static androidx.annotation.RestrictTo.Scope.LIBRARY_GROUP_PREFIX;
 
 import android.app.KeyguardManager;
 import android.content.Context;
