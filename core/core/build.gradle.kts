@@ -18,6 +18,9 @@ dependencies {
     api(libs.kotlinStdlib)
     implementation(libs.androidx.tracing)
     api(libs.jspecify)
+
+    // Stub APIs for access to legacy Android APIs; compile-only, so nothing is published for it.
+    compileOnly(project(":biometric-stubs"))
 }
 
 android {

@@ -94,7 +94,7 @@ val useLocalModules = providers.gradleProperty("useLocalModules")
 
 val localSubstitutions: Map<String, String> by lazy {
     rootProject.subprojects
-        .filter { !it.name.endsWith("-lint") }
+        .filter { !it.name.endsWith("-lint") && !it.name.endsWith("-stubs") }
         .associate { proj ->
             val groupName = "sesl.androidx." + proj.projectDir.parentFile.name
             "$groupName:${proj.name}" to proj.path
@@ -103,7 +103,7 @@ val localSubstitutions: Map<String, String> by lazy {
 
 subprojects {
     plugins.withId("com.android.library") {
-        if (!project.name.endsWith("-lint")) {
+        if (!project.name.endsWith("-lint") && !project.name.endsWith("-stubs")) {
             apply(plugin = "sesl.android.library")
         }
     }
