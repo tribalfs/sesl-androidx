@@ -281,7 +281,7 @@ public class NestedScrollView extends FrameLayout implements NestedScrollingPare
     private OnScrollChangeListener mOnScrollChangeListener;
     private List<OnScrollChangeListener> mOnScrollChangeListeners;
 
-    private boolean mIsScrollToTopEnabled = true;
+    private boolean mIsScrollToTopEnabled = false;//custom: upstream default is true
 
     @VisibleForTesting
     final DifferentialMotionFlingTargetImpl mDifferentialMotionFlingTarget =
@@ -537,7 +537,8 @@ public class NestedScrollView extends FrameLayout implements NestedScrollingPare
         ViewCompat.saveAttributeDataForStyleable(this,
                 context, R.styleable.NestedScrollView, attrs, b, defStyleAttr, 0);
         setScrollToTopEnabled(
-                b.getBoolean(R.styleable.NestedScrollView_isScrollToTopEnabled, true));
+                b.getBoolean(R.styleable.NestedScrollView_isScrollToTopEnabled,
+                        false/*custom: upstream default is true*/));
         b.recycle();
 
         mParentHelper = new NestedScrollingParentHelper(this);
@@ -2338,8 +2339,9 @@ public class NestedScrollView extends FrameLayout implements NestedScrollingPare
     /**
      * Sets whether this NestedScrollView should consume system-level scroll-to-top events.
      * <p>
-     * When set to true (default), this view will scroll to the top when a system trigger
-     * occurs, provided the view is currently scrolled down.
+     * When set to true, this view will scroll to the top when a system trigger
+     * occurs, provided the view is currently scrolled down. This is false by default,
+     * unlike upstream.
      *
      * @param enabled true to enable scroll-to-top behavior, false to disable.
      */
