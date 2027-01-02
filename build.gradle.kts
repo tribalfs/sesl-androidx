@@ -110,6 +110,11 @@ subprojects {
 
     configurations.all {
         resolutionStrategy {
+            // The sesl reference artifacts (customview, viewpager) declare kotlin-stdlib 2.4.x in
+            // their POMs, which outranks the catalog pin; force it to the compiler's version.
+            force("org.jetbrains.kotlin:kotlin-stdlib:${libs.versions.kotlin.get()}")
+            force("org.jetbrains.kotlin:kotlin-parcelize-runtime:${libs.versions.kotlin.get()}")
+
             componentSelection {
                 all {
                     if (candidate.version.matches(".*-sesl[67].*".toRegex())) {
